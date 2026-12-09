@@ -1,3 +1,7 @@
+UPCOMING
+--------
+- **(SECURITY)** Fix another panic if parsing truncated zone offsets, caused by an incomplete fix in v0.11.0
+
 0.11.0 (2026-11-05)
 --------
 - Bump MSRV to 1.88 so we can get the `time` fixes
