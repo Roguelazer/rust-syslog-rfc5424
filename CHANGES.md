@@ -1,4 +1,4 @@
-UPCOMING
+0.11.1 (2026-12-08)
 --------
 - **(SECURITY)** Fix another panic if parsing truncated zone offsets, caused by an incomplete fix in v0.11.0
 
