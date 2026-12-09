@@ -254,7 +254,12 @@ fn parse_decimal(d: &str, min_digits: usize, max_digits: usize) -> ParseResult<(
 }
 
 fn parse_two_digit_i8(d: &str) -> ParseResult<(i8, &str)> {
-    if d.chars().take(2).all(|c| c.is_ascii_digit()) {
+    let mut chars = d.chars();
+    // if we ever bring in itertools, this should just be `chars.next_tuple()`...
+    let Some(first_two) = chars.next().and_then(|a| chars.next().map(|b| [a, b])) else {
+        return Err(ParseErr::UnexpectedEndOfInput);
+    };
+    if first_two.iter().all(char::is_ascii_digit) {
         let (digits, rest) = d.split_at(2);
         Ok((digits.parse().map_err(ParseErr::IntConversionErr)?, rest))
     } else {
@@ -689,6 +694,24 @@ mod tests {
         let res = parse_message("<1>1 2026-11-05T21:30:00.00-99:00 host - - - -");
         assert_matches!(res, Err(ParseErr::InvalidOffset));
         let res = parse_message("<1>1 2026-11-05T21:30:00.00-zz:00 host - - - -");
+        assert_matches!(res, Err(ParseErr::InvalidOffset));
+        let res = parse_message("<1>1 2026-11-04T10:04:00+ host - - - -");
+        assert_matches!(res, Err(ParseErr::InvalidOffset));
+        let res = parse_message("<1>1 2026-11-04T10:04:00+0 host - - - -");
+        assert_matches!(res, Err(ParseErr::InvalidOffset));
+        let res = parse_message("<1>1 2026-11-04T10:04:00+08: host - - - -");
+        assert_matches!(res, Err(ParseErr::InvalidOffset));
+        let res = parse_message("<1>1 2026-11-04T10:04:00+08:0 host - - - -");
+        assert_matches!(res, Err(ParseErr::InvalidOffset));
+        let res = parse_message("<1>1 2026-11-04T10:04:00+");
+        assert_matches!(res, Err(ParseErr::InvalidOffset));
+        let res = parse_message("<1>1 2026-11-04T10:04:00+0");
+        assert_matches!(res, Err(ParseErr::InvalidOffset));
+        let res = parse_message("<1>1 2026-11-04T10:04:00+08");
+        assert_matches!(res, Err(ParseErr::InvalidOffset));
+        let res = parse_message("<1>1 2026-11-04T10:04:00+08:");
+        assert_matches!(res, Err(ParseErr::InvalidOffset));
+        let res = parse_message("<1>1 2026-11-04T10:04:00+08:0");
         assert_matches!(res, Err(ParseErr::InvalidOffset));
     }
 }
